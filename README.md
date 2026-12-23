@@ -3,7 +3,7 @@
 > **The two-organization hello world now lives in
 > [capsule-evidence, `examples/two-organizations`](https://github.com/action-state-group/capsule-evidence/tree/main/examples/two-organizations).**
 > Start there: two organizations record, ask each other for evidence, verify and show it
-> with `capsulectl` alone, with no payment. This repository still holds the version with
+> with `capsulectl` and Python, with no payment. This repository still holds the version with
 > the x402 testnet payment and the browser page.
 
 Two agents in two organizations book a venue over plain HTTP. Each organization signs
