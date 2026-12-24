@@ -29,10 +29,10 @@ class EvidenceError(RuntimeError):
 def _env() -> dict[str, str]:
     # Profiles live under .state/config, never in the user's own ~/.config.
     env = {**os.environ, "XDG_CONFIG_HOME": str(STATE / "config")}
-    # scripts/install-capsulectl.sh puts the settlement plugin here.
+    # scripts/install-capsulectl.sh puts the settlement plugin here; it wins over the person's own plugin roots.
     plugins = ROOT / "bin" / "home" / ".local" / "lib" / "capsulectl" / "plugins"
     if plugins.is_dir():
-        env.setdefault("CAPSULECTL_PLUGIN_ROOTS", str(plugins))
+        env["CAPSULECTL_PLUGIN_ROOTS"] = str(plugins)
     return env
 
 

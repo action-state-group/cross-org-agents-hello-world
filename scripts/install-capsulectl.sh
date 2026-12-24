@@ -21,5 +21,5 @@ chmod +x bin/capsulectl
 rm bin/SHA256SUMS
 # The plugin goes under bin/home, not the person's own ~/.local; hello/evidence.py points capsulectl at it.
 mkdir -p bin/home
-HOME="$PWD/bin/home" bin/capsulectl plugin install settlement --release "$PLUGIN_RELEASE" >/dev/null
+env -u CAPSULECTL_PLUGIN_ROOTS HOME="$PWD/bin/home" bin/capsulectl plugin install settlement --release "$PLUGIN_RELEASE" >/dev/null
 bin/capsulectl --version

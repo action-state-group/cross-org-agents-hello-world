@@ -44,10 +44,8 @@ payment halves are settlement legs as defined in `draft-mih-agent-settlement-rec
 ## Run it (about 10 minutes)
 
 You need macOS (Apple silicon) or Linux (x86-64 or arm64), `curl`, and
-[`uv`](https://docs.astral.sh/uv/getting-started/installation/). There is no prebuilt
-`capsulectl` for Intel Macs: there you also need [Go 1.27+](https://go.dev/dl/), and
-`install-capsulectl.sh` prints the `go install` command to run. Installing Go adds time
-beyond the 10 minutes.
+[`uv`](https://docs.astral.sh/uv/getting-started/installation/). Intel Macs are not
+supported: there is no prebuilt `capsulectl` or settlement plugin for them.
 
 ```bash
 git clone https://github.com/action-state-group/cross-org-agents-hello-world.git
@@ -57,7 +55,8 @@ git clone https://github.com/action-state-group/cross-org-agents-hello-world.git
 cd cross-org-agents-hello-world
 ```
 
-Install the pinned `capsulectl` release into `./bin`, checked against its SHA256SUMS:
+Install the pinned `capsulectl` release into `./bin`, checked against its SHA256SUMS, and
+its settlement plugin under `./bin/home`:
 
 ```bash
 ./scripts/install-capsulectl.sh
