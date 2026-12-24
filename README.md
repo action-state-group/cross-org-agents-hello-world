@@ -14,7 +14,7 @@ browser with nothing to install.
 - **Org B** is a venue's agent that quotes, takes payment and confirms (`hello/org_b.py`, port 8002).
 
 The two orgs exchange plain JSON over HTTP. No shared ledger, relay or SDK sits between
-them. Each org seals its records by calling [`capsulectl`](https://github.com/action-state-group/capsule-cli)
+them. Each org seals its records by calling [`capsulectl`](https://github.com/action-state-group/capsule-evidence/tree/main/capsulectl)
 (`hello/evidence.py` is the only caller). The records are
 [Agent Action Capsules](https://github.com/action-state-group/agent-action-capsule), and the
 payment halves are settlement legs as defined in `draft-mih-agent-settlement-records-00`.

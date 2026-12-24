@@ -1,6 +1,6 @@
 """The only place in this hello world that produces or checks evidence.
 
-Every call shells out to `capsulectl` (https://github.com/action-state-group/capsule-cli).
+Every call shells out to `capsulectl` (https://github.com/action-state-group/capsule-evidence/tree/main/capsulectl).
 There is no SDK: an org's agent hands capsulectl a capsule-seal-request/v1 file and gets
 back a signed artifact record. Each org has its own capsulectl profile and its own
 Ed25519 key, created by `scripts/setup.py` under `.state/`.
@@ -28,7 +28,12 @@ class EvidenceError(RuntimeError):
 
 def _env() -> dict[str, str]:
     # Profiles live under .state/config, never in the user's own ~/.config.
-    return {**os.environ, "XDG_CONFIG_HOME": str(STATE / "config")}
+    env = {**os.environ, "XDG_CONFIG_HOME": str(STATE / "config")}
+    # scripts/install-capsulectl.sh puts the settlement plugin here.
+    plugins = ROOT / "bin" / "home" / ".local" / "lib" / "capsulectl" / "plugins"
+    if plugins.is_dir():
+        env.setdefault("CAPSULECTL_PLUGIN_ROOTS", str(plugins))
+    return env
 
 
 def capsulectl(*args: str, report_ok: bool = False) -> dict:
