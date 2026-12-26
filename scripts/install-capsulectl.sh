@@ -3,8 +3,8 @@
 # checked against its release's SHA256SUMS. The downloads make no api.github.com call, whose anonymous rate limit
 # shared CI runners exhaust.
 set -eu
-VERSION="${CAPSULECTL_VERSION:-v0.1.26}"
-PLUGIN_RELEASE="${CAPSULECTL_PLUGIN_RELEASE:-actionstate/v0.45.0}"
+VERSION="${CAPSULECTL_VERSION:-v0.1.27}"
+PLUGIN_RELEASE="${CAPSULECTL_PLUGIN_RELEASE:-actionstate/v0.47.0}"
 OS="$(uname -s | tr '[:upper:]' '[:lower:]')"
 ARCH="$(uname -m)"
 case "$ARCH" in x86_64|amd64) ARCH=amd64 ;; arm64|aarch64) ARCH=arm64 ;; esac
