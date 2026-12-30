@@ -21,7 +21,7 @@
 </head>
 <body>
 <h1 id="title">Verifying…</h1>
-<p class="muted">Everything below is checked here, in your browser, with the Agent Action Capsule TypeScript verifier, which the page loads from jsDelivr. Nothing is installed, and nothing about the record is sent anywhere.</p>
+<p class="muted">Everything below is checked here, in your browser, with the Agent Action Capsule TypeScript verifier, which this server serves with the page. Nothing is installed, and nothing about the record is sent anywhere.</p>
 <div id="verdict" class="verdict">Loading…</div>
 <p id="note" hidden></p>
 <div id="settlement"></div>
@@ -38,11 +38,11 @@
 <script type="module">
 const $ = (id) => document.getElementById(id);
 try {
-// Pinned release of the AAC TypeScript verifier, loaded as plain ES modules.
-const AAC = "https://cdn.jsdelivr.net/npm/@action-state-group/agent-action-capsule@0.10.0/dist";
-const { verifyClass1 } = await import(`${AAC}/verify.js`);
-const { verifyProducerEnvelope } = await import(`${AAC}/producer-envelope-verification.js`);
-const { verifySettlements } = await import(`${AAC}/settlement.js`);
+// The AAC TypeScript verifier at one release, served by this server as plain ES modules (aac/SOURCE).
+const { verifyClass1 } = await import("/aac/verify.js");
+const { decodeStrictJson } = await import("/aac/json.js");
+const { verifyProducerEnvelope } = await import("/aac/producer-envelope-verification.js");
+const { verifySettlements } = await import("/aac/settlement.js");
 
 
 const setId = new URLSearchParams(location.hash.slice(1)).get("set");
@@ -70,13 +70,17 @@ async function check() {
     let capsule, ok = false, why = "", signer = "";
     try {
       capsule = JSON.parse(new TextDecoder().decode(current[i]));
-      const class1 = await verifyClass1(capsule);
+      // checked as written (JSON.parse would rewrite 1.0 as 1 and round large numbers)
+      const class1 = await verifyClass1(decodeStrictJson(current[i]));
+      const computed = class1.capsuleId;
       const envelope = await verifyProducerEnvelope(record.capsule_id, b64bytes(record.producer_envelope));
       signer = envelope.publicKey ? hex(envelope.publicKey) : "";
       const idMatches = capsule.capsule_id === record.capsule_id;
-      ok = class1.ok && envelope.ok && idMatches;
-      why = !class1.ok ? "capsule does not match its ID" : !idMatches ? "capsule ID differs from the signed one" : !envelope.ok ? "signature does not verify" : "ID recomputed, signature verified";
-      capsules.push({ ...capsule, signature: hex(b64bytes(record.producer_envelope)), key_id: signer });
+      const matches = class1.ok && computed !== undefined && computed === capsule.capsule_id;
+      ok = matches && envelope.ok && idMatches;
+      why = computed === undefined ? "no ID can be computed for this record" : !matches ? "capsule does not match its ID" : !idMatches ? "capsule ID differs from the signed one" : !envelope.ok ? "signature does not verify" : "ID recomputed, signature verified";
+      // a record with no computed ID states nothing about the payment
+      if (computed !== undefined) capsules.push({ ...capsule, signature: hex(b64bytes(record.producer_envelope)), key_id: signer });
     } catch (e) {
       why = "record does not parse";
     }
@@ -99,7 +103,10 @@ async function check() {
     said = s ? `Payment: ${words[s.paymentState] ?? s.paymentState}${s.agreedStatus ? ` (${s.agreedStatus})` : ""}. Delivery: ${s.deliveryState}.` : "";
     $("settlement").innerHTML = `<p>${esc(said)}</p><p class="muted">Keys ${report.keyPolicyApplied ? "bound to each party by the keys they publish" : "not bound to parties: a party's published key could not be fetched"}.</p>`;
     // One-sided while every leg is signed by the same key: the other party can add its half.
-    $("addhalf").hidden = new Set(legs.map((c) => c.key_id)).size !== 1;
+    $("addhalf").hidden = !allOk || new Set(legs.map((c) => c.key_id)).size !== 1;
+  } else {
+    $("settlement").innerHTML = "";
+    $("addhalf").hidden = true;
   }
   $("verdict").className = `verdict ${allOk ? "ok" : "bad"}`;
   $("verdict").textContent = allOk ? "✓ Verified: every record matches its signature." : "✗ Does not verify: a record was changed or is not signed by the key it names.";

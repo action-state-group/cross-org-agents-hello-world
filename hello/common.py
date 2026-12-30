@@ -17,6 +17,7 @@ import httpx
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 
 from . import evidence
 
@@ -129,6 +130,9 @@ def mount(app: FastAPI, org: str, sets: Sets, *, key_published=lambda: True) -> 
             raise HTTPException(400, {"refused": "the leg does not verify with the legs held", "report": report["settlement"]})
         sets.add(set_id, [record], objects)
         return {"added": record["capsule_id"], "say": report.get("say"), "settlement": report["settlement"]["settlements"]}
+
+    # the verifier verify.html loads
+    app.mount("/aac", StaticFiles(directory=STATIC / "aac"))
 
     @app.get("/verify")
     def verify_page():
