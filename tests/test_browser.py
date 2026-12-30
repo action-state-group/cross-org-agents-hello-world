@@ -1,9 +1,11 @@
 """The browser half of hop 3: open the verify pages in headless Chromium, with the AAC
-TypeScript verifier loaded from jsDelivr exactly as an attendee's browser loads it.
+TypeScript verifier served by the org, exactly as an attendee's browser loads it.
 
 Needs Playwright and its Chromium (`uv run --group browser playwright install chromium`);
 skipped otherwise, unless HELLO_REQUIRE_BROWSER=1 (set in CI), where a missing browser fails."""
 
+import base64
+import json
 import os
 
 import pytest
@@ -56,6 +58,66 @@ def test_hop3_verifies_and_one_flipped_byte_fails(tmp_path, browser):
         assert verdict(page).startswith("✗")
         page.click("#reset")
         page.wait_for_function("document.getElementById('verdict').textContent.startsWith('✓')")
+
+
+def test_a_record_with_no_computed_id_is_refused(tmp_path, browser):
+    with services(tmp_path) as (env, a, b):
+        confirmation = links(book(a))[1]
+        page = browser.new_page()
+
+        def add_a_number(route):
+            response = route.fetch()
+            held = response.json()
+            for record in held["records"]:
+                text = base64.b64decode(record["capsule"]).decode()
+                record["capsule"] = base64.b64encode(text.replace("{", f'{{"x_note":{number},', 1).encode()).decode()
+            route.fulfill(response=response, json=held)
+
+        page.route("**/sets/*", add_a_number)
+        for number in ("1.5", "9007199254740993", "1.0"):
+            page.goto(confirmation)
+            page.reload()
+            assert verdict(page).startswith("✗"), number
+            assert "no ID can be computed for this record" in page.locator("#rows").inner_text()
+            assert "agreed" not in page.locator("body").inner_text()
+            assert "report the same payment" not in page.locator("#settlement").inner_text()
+
+
+# the payer's one payment record, then every record the payer sealed (the payment and the delivery)
+@pytest.mark.parametrize("field, value, refused", [("leg", "payer_observed", 1), ("sealer_role", "payer", 2)])
+def test_refused_records_leave_the_other_sides_claim(tmp_path, browser, field, value, refused):
+    with services(tmp_path) as (env, a, b):
+        confirmation = links(book(a))[1]
+        page = browser.new_page()
+
+        def add_a_number(route):
+            response = route.fetch()
+            held = response.json()
+            for record in held["records"]:
+                text = base64.b64decode(record["capsule"]).decode()
+                settlement = json.loads(text).get("settlement", {})
+                if settlement.get(field) == value:
+                    record["capsule"] = base64.b64encode(text.replace("{", '{"x_note":1.5,', 1).encode()).decode()
+            route.fulfill(response=response, json=held)
+
+        page.route("**/sets/*", add_a_number)
+        page.goto(confirmation)
+        assert verdict(page).startswith("✗")
+        rows = page.locator("#rows").inner_text()
+        assert rows.count("no ID can be computed for this record") == refused
+        assert "ID recomputed, signature verified" in rows
+        said = page.locator("#settlement").inner_text()
+        assert "only the payee has stated the payment" in said
+        assert "both sides report" not in said
+        assert page.locator("#addhalf").is_hidden()
+
+
+def test_a_one_sided_payment_that_verifies_invites_the_other_half(tmp_path, browser):
+    with services(tmp_path, b_evidence="off") as (env, a, b):
+        page = browser.new_page()
+        page.goto(links(book(a))[-1])
+        assert verdict(page).startswith("✓ Verified")
+        assert page.locator("#addhalf").is_visible()
 
 
 def test_fallback_and_missing_set(tmp_path, browser):

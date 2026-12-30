@@ -33,7 +33,8 @@ payment halves are settlement legs as defined in `draft-mih-agent-settlement-rec
    payment, amount and status.
 3. **Agent → person.** Org B returns a confirmation link. The page checks every record in
    your browser with the Agent Action Capsule TypeScript verifier (the npm package
-   `@action-state-group/agent-action-capsule`, loaded from a CDN). It recomputes each
+   `@action-state-group/agent-action-capsule`, one release kept in
+   `hello/static/aac/` and served by Org B). It recomputes each
    Capsule ID, verifies each signature and derives the payment state. The **Flip one byte**
    button changes one byte of a record and shows the check fail.
 4. **Upgrade path.** Org B runs as a plain x402 endpoint with no evidence. Org A still
